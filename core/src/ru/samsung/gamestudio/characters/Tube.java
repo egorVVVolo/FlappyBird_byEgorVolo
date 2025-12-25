@@ -5,37 +5,48 @@ import static ru.samsung.gamestudio.MyGdxGame.SCR_WIDTH;
 
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
-
 import java.util.Random;
 
 public class Tube {
-
     Texture textureUpperTube;
     Texture textureDownTube;
-
     Random random;
 
-    int x, gapY;
-    int distanceBetweenTubes;
+    public float x;
+    public float gapY;
+    public float startGapY;
 
+    int distanceBetweenTubes;
     boolean isPointReceived;
 
-    int speed = 10;
+    float speed = 10;
+    float speedY = 3f;
+    float moveRange = 120f;
     final int width = 200;
     final int height = 700;
     int gapHeight = 400;
     int padding = 100;
 
+    boolean isMoving;
+
     public Tube(int tubeCount, int tubeIdx) {
         random = new Random();
 
-        gapY = gapHeight / 2 + padding + random.nextInt(SCR_HEIGHT - 2 * (padding + gapHeight / 2));
-        distanceBetweenTubes = (SCR_WIDTH + width) / (tubeCount - 1);
-        x = distanceBetweenTubes * tubeIdx + SCR_WIDTH;
+
+        this.isMoving = (tubeIdx + 1) % 3 == 0;
 
         textureUpperTube = new Texture("tubes/tube_flipped.png");
         textureDownTube = new Texture("tubes/tube.png");
 
+        distanceBetweenTubes = (SCR_WIDTH + width) / (tubeCount - 1);
+        reset(tubeIdx);
+    }
+
+
+    public void reset(int tubeIdx) {
+        x = distanceBetweenTubes * tubeIdx + SCR_WIDTH;
+        gapY = gapHeight / 2 + padding + random.nextInt(SCR_HEIGHT - 2 * (padding + gapHeight / 2));
+        startGapY = gapY;
         isPointReceived = false;
     }
 
@@ -46,22 +57,27 @@ public class Tube {
 
     public void move() {
         x -= speed;
+
+
+        if (isMoving) {
+            gapY += speedY;
+            if (Math.abs(gapY - startGapY) > moveRange) {
+                speedY = -speedY;
+            }
+        }
+
         if (x < -width) {
-            isPointReceived = false;
-            x = SCR_WIDTH + distanceBetweenTubes;
-            gapY = gapHeight / 2 + padding + random.nextInt(SCR_HEIGHT - 2 * (padding + gapHeight / 2));
+            reset(0);
+            x = SCR_WIDTH + distanceBetweenTubes - width;
         }
     }
 
     public boolean isHit(Bird bird) {
-
-        // down tube collision
-        if (bird.y <= gapY - gapHeight / 2 && bird.x + bird.width >= x && bird.x <= x + width)
+        float p = 15;
+        if (bird.y + p <= gapY - gapHeight / 2 && bird.x + bird.width - p >= x && bird.x + p <= x + width)
             return true;
-        // upper tube collision
-        if (bird.y + bird.height >= gapY + gapHeight / 2 && bird.x + bird.width >= x && bird.x <= x + width)
+        if (bird.y + bird.height - p >= gapY + gapHeight / 2 && bird.x + bird.width - p >= x && bird.x + p <= x + width)
             return true;
-
         return false;
     }
 

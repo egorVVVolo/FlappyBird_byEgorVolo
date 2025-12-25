@@ -18,12 +18,16 @@ public class PointCounter {
         font.setColor(Color.WHITE);
     }
 
-    public void draw(Batch batch, int countOfPoints) {
-        font.draw(batch, "Score: " + countOfPoints, x, y);
+
+    public void setColor(Color color) {
+        font.setColor(color);
+    }
+
+    public void draw(Batch batch, String title, int countOfPoints) {
+        font.draw(batch, title + countOfPoints, x, y);
     }
 
     public void dispose() {
         font.dispose();
     }
-
 }

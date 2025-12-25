@@ -1,76 +1,85 @@
 package ru.samsung.gamestudio.characters;
 
-import static ru.samsung.gamestudio.MyGdxGame.SCR_HEIGHT;
-
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import ru.samsung.gamestudio.MyGdxGame;
 
 public class Bird {
+    public float x, y;
+    public float velocityY = 0;
+    public float gravity = -0.7f;
+    public float jumpForce = 12f;
+    public int width, height;
 
-    int x, y;
-    int width, height;
+    private Texture textureSheet;
+    private TextureRegion[] animationFrames;
+    private float stateTime;
 
-    int speed;
-    int jumpHeight;
-    final int maxHeightOfJump = 100;
-    boolean jump = true;
-
-    int frameCounter;
-    Texture[] framesArray;
-
-    public Bird(int x, int y, int speed, int width, int height) {
+    public Bird(int x, int y, int width, int height, String skinName) {
         this.x = x;
         this.y = y;
-        this.speed = speed;
         this.width = width;
         this.height = height;
-        frameCounter = 0;
 
-        framesArray = new Texture[]{
-                new Texture("birdTiles/bird0.png"),
-                new Texture("birdTiles/bird1.png"),
-                new Texture("birdTiles/bird2.png"),
-                new Texture("birdTiles/bird1.png"),
-        };
-    }
 
-    public void setY(int y) {
-        this.y = y;
+        try {
+            textureSheet = new Texture("birds/" + skinName + ".png");
+        } catch (Exception e) {
+            textureSheet = new Texture("birds/bird_yellow.png");
+        }
+
+        int FRAME_COLS = 4;
+        int FRAME_ROWS = 1;
+
+        TextureRegion[][] tmp = TextureRegion.split(textureSheet,
+                textureSheet.getWidth() / FRAME_COLS,
+                textureSheet.getHeight() / FRAME_ROWS);
+
+        animationFrames = new TextureRegion[FRAME_COLS * FRAME_ROWS];
+        int index = 0;
+        for (int i = 0; i < FRAME_ROWS; i++) {
+            for (int j = 0; j < FRAME_COLS; j++) {
+                animationFrames[index++] = tmp[i][j];
+            }
+        }
     }
 
     public void onClick() {
-        jump = true;
-        jumpHeight = maxHeightOfJump + y;
+        velocityY = jumpForce;
     }
 
     public void fly() {
-        if (y >= jumpHeight) {
-            jump = false;
-        }
-
-        if (jump) {
-            y += speed;
-        } else {
-            y -= speed;
-        }
+        velocityY += gravity;
+        y += velocityY;
     }
 
     public boolean isInField() {
-        if (y + height < 0) return false;
-        if (y > SCR_HEIGHT) return false;
-        return true;
+        return y > 0 && y < MyGdxGame.SCR_HEIGHT;
+    }
+
+    public void setY(float y) {
+        this.y = y;
+        this.velocityY = 0;
     }
 
     public void draw(Batch batch) {
-        int frameMultiplier = 10;
-        batch.draw(framesArray[frameCounter / frameMultiplier], x, y, width, height);
-        if (frameCounter++ == framesArray.length * frameMultiplier - 1) frameCounter = 0;
+        stateTime += 0.15f;
+
+        int currentFrameNum = (int) stateTime % animationFrames.length;
+        TextureRegion currentFrame = animationFrames[currentFrameNum];
+
+        float rotation = velocityY * 2.0f;
+
+        batch.draw(currentFrame,
+                x, y,
+                width / 2f, height / 2f,
+                width, height,
+                1, 1,
+                rotation);
     }
 
     public void dispose() {
-        for (Texture texture : framesArray) {
-            texture.dispose();
-        }
+        textureSheet.dispose();
     }
-
 }
